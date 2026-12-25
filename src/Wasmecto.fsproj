@@ -8,6 +8,8 @@
     <RootNamespace>Wasmecto</RootNamespace>
     <PackageId>Wasmecto</PackageId>
     <IsPackable>true</IsPackable>
+    <!-- the lowest FSharp.Core it works with, not the SDK's: see fsharp-wasm-core/Directory.Build.props (2026-12-25) -->
+    <FSharpCoreImplicitPackageVersion>10.0.100</FSharpCoreImplicitPackageVersion>
     <Description>A small Expecto-style test framework: suites written once run under .NET and as WebAssembly GC (compiled by fsharp-wasm).</Description>
     <PackageTags>testing;expecto;fsharp;webassembly;wasmgc;fsharp-wasm</PackageTags>
     <Version Condition="'$(Version)' == ''">0.1.0-preview</Version>
