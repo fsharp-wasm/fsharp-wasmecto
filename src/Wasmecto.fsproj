@@ -6,10 +6,28 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Wasmecto</AssemblyName>
     <RootNamespace>Wasmecto</RootNamespace>
-    <Description>Minimal Expecto-compatible test framework for WasmGC targets.</Description>
-    <Authors>fsharp-wasm compiler team</Authors>
-    <Version>0.1.0</Version>
+    <PackageId>Wasmecto</PackageId>
+    <IsPackable>true</IsPackable>
+    <Description>A small Expecto-style test framework: suites written once run under .NET and as WebAssembly GC (compiled by fsharp-wasm).</Description>
+    <PackageTags>testing;expecto;fsharp;webassembly;wasmgc;fsharp-wasm</PackageTags>
+    <Version Condition="'$(Version)' == ''">0.1.0-preview</Version>
+    <FSharpWasmCoreVersion Condition="'$(FSharpWasmCoreVersion)' == ''">$(Version)</FSharpWasmCoreVersion>
+    <Authors>The fsharp-wasm contributors</Authors>
+    <Copyright>Copyright 2026 The fsharp-wasm contributors</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/fsharp-wasm/fsharp-wasmecto</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/fsharp-wasm/fsharp-wasmecto</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
+  <!-- A package carries its sources too: a program compiled by fsharp-wasm compiles the libraries it uses together with its own code (the dll is for .NET); the `fable/` folder is where
+       the front end's project cracker looks for them. -->
+  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+    <Content Include="*.fsproj;**/*.fs" Exclude="obj/**;bin/**" Pack="true" PackagePath="fable/" />
+    <None Include="../README.md;../LICENSE;../NOTICE" Pack="true" PackagePath="/" />
+  </ItemGroup>
   <ItemGroup>
     <Compile Include="Types.fs" />
     <Compile Include="ExnState.fs" />
@@ -17,11 +35,18 @@
     <Compile Include="DSL.fs" />
     <Compile Include="Runner.fs" />
   </ItemGroup>
-  <!-- Reference fsharp-wasm-core for BCL stubs (no NuGet needed — WasmGC only): a sibling checkout, or FSHARP_WASM_CORE_DIR -->
+  <!-- The base library.  A change of both repositories in one go builds against the checkout (FSHARP_WASM_CORE_DIR, or a sibling folder fsharp-wasm-core): its project is the one reference, as it
+       always was.  The package (build/pack.sh sets FSharpWasmCoreAsDependency) depends on FSharp.Wasm.Interop, the compiled library of the host-interop attributes that the runner uses, and on
+       FSharp.Wasm.Core for its build assets only (no dll, as FSharp.Graphics.Primitives does): a program that has Wasmecto by its package has the library's sources by the props file of that one. -->
   <PropertyGroup>
-    <FSHARP_WASM_CORE_DIR Condition="'$(FSHARP_WASM_CORE_DIR)' == ''">$(MSBuildThisFileDirectory)../../fsharp-wasm-core</FSHARP_WASM_CORE_DIR>
+    <FSHARP_WASM_CORE_DIR Condition="'$(FSHARP_WASM_CORE_DIR)' == '' and Exists('$(MSBuildThisFileDirectory)../../fsharp-wasm-core/FSharp.Wasm.Core')">$(MSBuildThisFileDirectory)../../fsharp-wasm-core</FSHARP_WASM_CORE_DIR>
+    <AsPackages Condition="'$(FSHARP_WASM_CORE_DIR)' == '' or '$(FSharpWasmCoreAsDependency)' == 'true'">true</AsPackages>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(AsPackages)' != 'true'">
     <ProjectReference Include="$(FSHARP_WASM_CORE_DIR)/FSharp.Wasm.Core/FSharp.Wasm.Core.fsproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(AsPackages)' == 'true'">
+    <PackageReference Include="FSharp.Wasm.Interop" Version="$(FSharpWasmCoreVersion)" />
+    <PackageReference Include="FSharp.Wasm.Core" Version="$(FSharpWasmCoreVersion)" PrivateAssets="none" ExcludeAssets="compile;runtime" />
   </ItemGroup>
 </Project>
