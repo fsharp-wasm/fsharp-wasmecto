@@ -3,31 +3,27 @@
 #
 #   ./run-tests.sh
 #
-# Needs a checkout of fsharp-wasm (the compiler) next to this repository, with its submodules (core);
-# FSHARP_WASM and FSHARP_WASM_CORE_DIR say where they are if they are somewhere else.
+# The compiler is the .NET tool of .config/dotnet-tools.json (FW_WASM names another); the base library is a package (FwVersion, Directory.Build.targets).  The runner of the suites is
+# tests/Wasm/run.mjs of a checkout of fsharp-wasm: FSHARP_WASM_DIR says where it is (default: next to this repository).  `wasm-tools` is used when it is on the PATH.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-FSHARP_WASM="${FSHARP_WASM:-$HERE/../fsharp-wasm}"
-# the base library: the compiler's `core` submodule (the revision it is built and tested with), or a sibling checkout
-CORE="${FSHARP_WASM_CORE_DIR:-$FSHARP_WASM/core}"
-[ -d "$CORE/FSharp.Wasm.Core" ] || CORE="$HERE/../fsharp-wasm-core"
-export FSHARP_WASM_CORE_DIR="$CORE"          # the project reference of src/Wasmecto.fsproj follows it
+FSHARP_WASM_DIR="${FSHARP_WASM_DIR:-$HERE/../fsharp-wasm}"
 OUT="$HERE/dist"
+[ -f "$FSHARP_WASM_DIR/tests/Wasm/run.mjs" ] || { echo "the runner tests/Wasm/run.mjs is not at $FSHARP_WASM_DIR (set FSHARP_WASM_DIR to a checkout of fsharp-wasm)" >&2; exit 2; }
 
-[ -d "$FSHARP_WASM/tools/FSharp.Wasm.Cli" ] || { echo "fsharp-wasm not found at $FSHARP_WASM (set FSHARP_WASM)" >&2; exit 2; }
-[ -d "$CORE/FSharp.Wasm.Core" ]             || { echo "fsharp-wasm-core not found at $CORE (set FSHARP_WASM_CORE_DIR)" >&2; exit 2; }
-
-# The tests reach fsharp-wasm-core through a ProjectReference; the front end wants its reference assembly on disk.
+cd "$HERE"
+dotnet tool restore > /dev/null
+# the compiler wants the reference assemblies of the project references on disk
 echo "==> Building the project references (reference assemblies)..."
-dotnet build "$CORE/FSharp.Wasm.Core/FSharp.Wasm.Core.fsproj" -c Release --nologo -v q
+dotnet build src/Wasmecto.fsproj -c Release --nologo -v q
 
 echo "==> Compiling Wasmecto and its tests with fsharp-wasm..."
 rm -rf "$OUT"
-dotnet run -c Release --project "$FSHARP_WASM/tools/FSharp.Wasm.Cli" -- "$HERE/tests/WasmTests.fsproj" --outDir "$OUT" --noCache
+${FW_WASM:-dotnet fsharp-wasm} "$HERE/tests/WasmTests.fsproj" --outDir "$OUT" --noCache
 
 WASM="$(ls "$OUT"/*.wasm | head -1)"
 command -v wasm-tools >/dev/null && wasm-tools validate "$WASM" --features gc
 
 echo "==> Running $(basename "$WASM") in Node..."
-node "$FSHARP_WASM/tests/Wasm/run.mjs" "$WASM"
+node "$FSHARP_WASM_DIR/tests/Wasm/run.mjs" "$WASM"

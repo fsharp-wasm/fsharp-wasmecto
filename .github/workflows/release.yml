@@ -2,7 +2,7 @@ name: Release
 
 # Tagging vX.Y.Z (on main) packs Wasmecto, pushes it to nuget.org (the secret NUGET_API_KEY; a tag run without it fails), and attaches it to a GitHub release.
 # Wasmecto depends on FSharp.Wasm.Interop and FSharp.Wasm.Core of fsharp-wasm-core at the same version: that release comes first, and a push here waits until nuget.org has them.
-# The pack of a dry run takes them from a checkout of fsharp-wasm-core, so a dry run works before that release exists.
+# A dry run packs them itself, from the main of fsharp-wasm-core, so it works before that release exists.
 # A release is made by "Run workflow" on main with the input `version` (X.Y.Z or X.Y.Z-suffix): the run does everything below and makes the tag v<version> itself, with the GitHub
 # release, once the packages are pushed (a run that fails before that leaves no tag, and can be run again).  Pushing a tag v<version> on main by hand does the same.
 # Run without a version it is a dry run: everything but the push, the release and the tag, and the files uploaded as an artifact.
@@ -59,21 +59,6 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      # the base library as a checkout, for the pack of a version that nuget.org does not have yet (a dry run, CI)
-      - uses: actions/checkout@v6
-        with:
-          repository: fsharp-wasm/fsharp-wasm-core
-          ref: main
-          path: core
-
-      - name: Pack
-        run: FSHARP_WASM_CORE_DIR="$PWD/core" bash build/pack.sh "${{ steps.version.outputs.version }}"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: nuget-packages
-          path: dist/nupkg/*.nupkg
-
       # nuget.org lists a package some minutes after the push; the repositories are released one after the other, so wait for the ones this depends on.
       - name: What Wasmecto depends on is on nuget.org at this version
         if: steps.version.outputs.release == 'true'
@@ -86,6 +71,23 @@ jobs:
             done
             echo "::error::$id $v is not on nuget.org: release fsharp-wasm-core with the same version first"; exit 1
           done
+
+      # A dry run has no release of the base library to restore: it is packed here at this version, from its main (tools/fw/feed.sh of fsharp-wasm-core).
+      - name: The base library, packed (a dry run only)
+        if: steps.version.outputs.release != 'true'
+        run: |
+          fw="$RUNNER_TEMP/fw"
+          git clone -q --depth 1 --branch main https://github.com/fsharp-wasm/fsharp-wasm-core "$fw/fsharp-wasm-core"
+          FW_SELF="$PWD" bash "$fw/fsharp-wasm-core/tools/fw/feed.sh" "${{ steps.version.outputs.version }}"
+          echo "RestoreAdditionalProjectSources=$HOME/.fsharp-wasm/feed" >> "$GITHUB_ENV"
+
+      - name: Pack
+        run: bash build/pack.sh "${{ steps.version.outputs.version }}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nuget-packages
+          path: dist/nupkg/*.nupkg
 
       # A release that publishes nothing is a failed release: without the key a tag run stops here, red, before anything is pushed or released.
       - name: The key for nuget.org is there

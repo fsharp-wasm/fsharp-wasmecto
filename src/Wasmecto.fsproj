@@ -11,7 +11,6 @@
     <Description>A small Expecto-style test framework: suites written once run under .NET and as WebAssembly GC (compiled by fsharp-wasm).</Description>
     <PackageTags>testing;expecto;fsharp;webassembly;wasmgc;fsharp-wasm</PackageTags>
     <Version Condition="'$(Version)' == ''">0.1.0-preview</Version>
-    <FSharpWasmCoreVersion Condition="'$(FSharpWasmCoreVersion)' == ''">$(Version)</FSharpWasmCoreVersion>
     <Authors>The fsharp-wasm contributors</Authors>
     <Copyright>Copyright 2026 The fsharp-wasm contributors</Copyright>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
@@ -35,18 +34,10 @@
     <Compile Include="DSL.fs" />
     <Compile Include="Runner.fs" />
   </ItemGroup>
-  <!-- The base library.  A change of both repositories in one go builds against the checkout (FSHARP_WASM_CORE_DIR, or a sibling folder fsharp-wasm-core): its project is the one reference, as it
-       always was.  The package (build/pack.sh sets FSharpWasmCoreAsDependency) depends on FSharp.Wasm.Interop, the compiled library of the host-interop attributes that the runner uses, and on
-       FSharp.Wasm.Core for its build assets only (no dll, as FSharp.Graphics.Primitives does): a program that has Wasmecto by its package has the library's sources by the props file of that one. -->
-  <PropertyGroup>
-    <FSHARP_WASM_CORE_DIR Condition="'$(FSHARP_WASM_CORE_DIR)' == '' and Exists('$(MSBuildThisFileDirectory)../../fsharp-wasm-core/FSharp.Wasm.Core')">$(MSBuildThisFileDirectory)../../fsharp-wasm-core</FSHARP_WASM_CORE_DIR>
-    <AsPackages Condition="'$(FSHARP_WASM_CORE_DIR)' == '' or '$(FSharpWasmCoreAsDependency)' == 'true'">true</AsPackages>
-  </PropertyGroup>
-  <ItemGroup Condition="'$(AsPackages)' != 'true'">
-    <ProjectReference Include="$(FSHARP_WASM_CORE_DIR)/FSharp.Wasm.Core/FSharp.Wasm.Core.fsproj" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(AsPackages)' == 'true'">
-    <PackageReference Include="FSharp.Wasm.Interop" Version="$(FSharpWasmCoreVersion)" />
-    <PackageReference Include="FSharp.Wasm.Core" Version="$(FSharpWasmCoreVersion)" PrivateAssets="none" ExcludeAssets="compile;runtime" />
+  <!-- The base library, as packages at one version (FwVersion, Directory.Build.targets): FSharp.Wasm.Interop, the compiled library of the host-interop attributes that the runner uses, and FSharp.Wasm.Core
+       for its build assets only (no dll, as FSharp.Graphics.Math does): a program that has Wasmecto by its package has the library's sources by the props file of that one. -->
+  <ItemGroup>
+    <PackageReference Include="FSharp.Wasm.Interop" />
+    <PackageReference Include="FSharp.Wasm.Core" PrivateAssets="none" ExcludeAssets="compile;runtime" />
   </ItemGroup>
 </Project>
