@@ -2,7 +2,7 @@
   <!-- The base library (FSharp.Wasm.Core, FSharp.Wasm.Interop) is a package at one version, FwVersion, the release of the platform this repository is built with: a project names a package and no
        version.  build/pack.sh packs with the version of the package it makes (a release is one version); to build against the latest state of the core instead, see AGENTS.md (section 16):
        bash <fsharp-wasm-core>/tools/fw/latest.sh. -->
-  <PropertyGroup><FwVersion Condition="'$(FwVersion)' == ''">0.2.1-preview</FwVersion></PropertyGroup>
+  <PropertyGroup><FwVersion Condition="'$(FwVersion)' == ''">0.2.3-preview</FwVersion></PropertyGroup>
   <ItemGroup>
     <PackageReference Update="FSharp.Wasm.*" Version="$(FwVersion)" />
   </ItemGroup>
