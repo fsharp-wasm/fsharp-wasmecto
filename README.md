@@ -41,9 +41,7 @@ and async. Wasmecto is a small subset (about 470 lines) that needs none of them;
 
 ## Status
 
-**Experimental, and its runner is out of date.** `run-tests.sh` expects the layout of an older repository (the compiler and the base library as siblings of this
-directory); in the current layout it does not run, and the tests that use the framework are not run by any CI. The base library's own tests currently run under .NET with Expecto
-(`fsharp-wasm-core/tests`, 90 tests). Bringing this runner up to date is on the [roadmap](https://fsharp-wasm.github.io/docs/roadmap) ("tests that run everywhere").
+**Preview (0.2.x), small on purpose.** `bash run-tests.sh` compiles the framework and its 36 tests with the compiler and runs them as WebAssembly GC in Node: 36 of 36 passed on 2026-12-28 (28 s, compiler 0.2.3-preview); CI runs it on every push (`pinned` and `latest` leg). The base library's suites (`fsharp-wasm-core`), the shop, the accounting grid and the Zambia connectors are written with it and run under .NET and as WebAssembly GC. What it does not have, by design: reflection, threads and `async` (the subset is about 470 lines), so no test discovery by attribute, no parallel runs and no async tests; a test is a value built by `testList` and `testCase`.
 
 ## Contributing
 
